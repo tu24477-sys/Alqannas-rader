@@ -14,7 +14,6 @@
       --muted: #8aa4bd;
       --emerald: #10b981;
       --red: #ef4444;
-      --amber: #f59e0b;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -26,12 +25,12 @@
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
     }
     .app {
-      max-width: 1400px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 10px 12px 14px;
+      padding: 7px 10px 10px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
       min-height: 100dvh;
     }
     .topbar {
@@ -39,31 +38,30 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 14px;
+      border-radius: 11px;
+      padding: 7px 12px;
     }
     .brand-price .tag {
       color: var(--emerald);
       font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.3px;
+      font-size: 12px;
     }
     .brand-price .price-row {
       display: flex;
       align-items: baseline;
-      gap: 10px;
-      margin-top: 2px;
+      gap: 8px;
+      margin-top: 1px;
     }
     .brand-price .price {
-      font-size: 28px;
+      font-size: 23px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
     }
     .brand-price .delta {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--emerald);
       font-weight: 700;
     }
@@ -71,145 +69,160 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .sym-btn, .act-btn, .search-input {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 13px;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
     .sym-btn.active {
-      background: rgba(16, 185, 129, 0.18);
+      background: rgba(16, 185, 129, 0.2);
       border-color: var(--emerald);
       color: #6ee7b7;
     }
-    .search-input { width: 120px; cursor: text; }
+    .search-input { width: 104px; cursor: text; }
 
-    /* العدادات الثلاثة العريضة (نصف دائرة عريض) */
+    /* العدادات الثلاثة العريضة */
     .gauges {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
     }
     .gauge-card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
+      border-radius: 12px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 148px;
+      min-height: 118px;
     }
     .gauge-card svg {
-      width: min(240px, 100%);
+      width: min(215px, 100%);
       height: auto;
       overflow: visible;
     }
     .gauge-val {
-      font-size: 22px;
+      font-size: 19px;
       font-weight: 900;
-      margin-top: -22px;
+      margin-top: -18px;
       font-variant-numeric: tabular-nums;
     }
-    .gauge-title {
-      font-size: 13px;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-    .gauge-sub {
-      font-size: 11px;
-      color: var(--muted);
-    }
+    .gauge-title { font-size: 12px; font-weight: 800; margin-top: 2px; }
+    .gauge-sub { font-size: 10px; color: var(--muted); }
 
-    /* شريط CALL / PUT المضغوط */
+    /* مستطيلات CALL الأخضر وPUT الأحمر */
     .scenarios {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 7px;
     }
     .sc-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 12px;
+      border-radius: 9px;
+      padding: 6px 10px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
+      gap: 6px;
+      font-size: 11.5px;
       font-variant-numeric: tabular-nums;
+      font-weight: 700;
     }
-    .badge-call { color: #34d399; font-weight: 800; }
-    .badge-put { color: #f87171; font-weight: 800; }
+    .sc-call {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.65);
+      color: #a7f3d0;
+    }
+    .sc-put {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      color: #fecaca;
+    }
+    .badge-call {
+      background: #10b981;
+      color: #052e16;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 900;
+      font-size: 11px;
+    }
+    .badge-put {
+      background: #ef4444;
+      color: #450a0a;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 900;
+      font-size: 11px;
+    }
 
     /* اللوحة السفلية */
     .stage-wrap {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px;
+      border-radius: 12px;
+      padding: 7px;
       flex: 1 1 auto;
-      min-height: 340px;
+      min-height: 295px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
     .stage-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
+      gap: 6px;
+      font-size: 11px;
       color: var(--muted);
       padding: 0 4px;
     }
     .cols-label {
       display: grid;
-      grid-template-columns: 1fr 84px 84px 88px;
+      grid-template-columns: 1fr 78px 78px 88px;
       gap: 6px;
       text-align: center;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--muted);
       font-weight: 700;
     }
     canvas#radarCanvas {
       width: 100%;
-      height: 330px;
+      height: 255px;
       display: block;
-      border-radius: 10px;
+      border-radius: 9px;
       background: #060c13;
     }
 
-    /* شريط المؤشرات السفلية الواضح */
     .metrics {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 6px;
+      gap: 5px;
     }
     .metric {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 7px 8px;
+      border-radius: 8px;
+      padding: 5px 6px;
       text-align: center;
       font-variant-numeric: tabular-nums;
     }
-    .metric .k { font-size: 11px; color: var(--muted); }
-    .metric .v { font-size: 14px; font-weight: 800; margin-top: 2px; }
+    .metric .k { font-size: 10px; color: var(--muted); }
+    .metric .v { font-size: 12.5px; font-weight: 800; margin-top: 1px; }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.65);
+      background: rgba(0,0,0,0.68);
       display: none;
       align-items: center;
       justify-content: center;
@@ -220,9 +233,9 @@
     .modal {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      width: min(420px, 100%);
+      border-radius: 13px;
+      padding: 15px;
+      width: min(400px, 100%);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -237,13 +250,18 @@
       font-size: 14px;
     }
 
+    @media (max-width: 1024px) {
+      .app { max-width: 100%; padding: 6px 8px 8px; }
+      .brand-price .price { font-size: 20px; }
+      .gauge-card { min-height: 104px; padding: 6px 8px; }
+      canvas#radarCanvas { height: 220px; }
+    }
     @media (max-width: 767px) {
       .gauges { grid-template-columns: 1fr; }
       .scenarios { grid-template-columns: 1fr; }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .cols-label { grid-template-columns: 1fr 56px 56px 60px; font-size: 10px; }
-      canvas#radarCanvas { height: 270px; }
-      .brand-price .price { font-size: 23px; }
+      .cols-label { grid-template-columns: 1fr 52px 52px 62px; font-size: 9.5px; }
+      canvas#radarCanvas { height: 230px; }
     }
   </style>
 </head>
@@ -255,7 +273,7 @@
         <div class="price-row">
           <span id="priceDisplay" class="price">7,318.6</span>
           <span id="changeDisplay" class="delta">+0.00%</span>
-          <span id="statusDisplay" style="font-size:11px;color:var(--muted);">عزل نشط</span>
+          <span id="statusDisplay" style="font-size:10.5px;color:var(--muted);">عزل نشط</span>
         </div>
       </div>
       <div class="controls">
@@ -274,8 +292,8 @@
     <section class="gauges">
       <div class="gauge-card">
         <svg viewBox="0 0 220 110">
-          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="18" stroke-linecap="round" />
-          <path id="gArc1" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="120" />
+          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="17" stroke-linecap="round" />
+          <path id="gArc1" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#10b981" stroke-width="17" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="120" />
         </svg>
         <div id="gVal1" class="gauge-val">58%</div>
         <div class="gauge-title">المشترون يسيطرون</div>
@@ -283,8 +301,8 @@
       </div>
       <div class="gauge-card">
         <svg viewBox="0 0 220 110">
-          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="18" stroke-linecap="round" />
-          <path id="gArc2" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#34d399" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="90" />
+          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="17" stroke-linecap="round" />
+          <path id="gArc2" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#34d399" stroke-width="17" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="90" />
         </svg>
         <div id="gVal2" class="gauge-val">848+</div>
         <div class="gauge-title">الشراء يدفع ↑</div>
@@ -292,8 +310,8 @@
       </div>
       <div class="gauge-card">
         <svg viewBox="0 0 220 110">
-          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="18" stroke-linecap="round" />
-          <path id="gArc3" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#ef4444" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="210" />
+          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="17" stroke-linecap="round" />
+          <path id="gArc3" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#ef4444" stroke-width="17" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="210" />
         </svg>
         <div id="gVal3" class="gauge-val">-5%</div>
         <div class="gauge-title">مقاومة بيعية معلقة</div>
@@ -302,11 +320,11 @@
     </section>
 
     <section class="scenarios">
-      <div class="sc-box" id="callBox">
+      <div class="sc-box sc-call" id="callBox">
         <span class="badge-call">CALL • الأفضل</span>
         <span id="callText">سترايك: 7,318.6 | هدف 1: 7,320.2 | هدف 2: 7,322.0 | إلغاء: 7,316.4</span>
       </div>
-      <div class="sc-box" id="putBox">
+      <div class="sc-box sc-put" id="putBox">
         <span class="badge-put">PUT</span>
         <span id="putText">سترايك: 7,317.0 | هدف 1: 7,315.0 | هدف 2: 7,313.2 | إلغاء: 7,320.0</span>
       </div>
@@ -394,7 +412,6 @@
       function applyCalibration(raw) {
         const num = Number(raw);
         if (!Number.isFinite(num)) return state.displayPrice;
-        // تطبيق الإزاحة مرة واحدة فقط على SPX دون تراكم
         return state.symbol === 'SPX' ? num + state.spxOffset : num;
       }
 
@@ -563,13 +580,13 @@
         ctx.clearRect(0, 0, w, h);
 
         const isMobile = w < 700;
-        const waveW = isMobile ? 54 : 88;
-        const svpW = isMobile ? 52 : 80;
-        const cobW = isMobile ? 52 : 80;
-        const gap = 6;
-        const chartW = Math.max(120, w - (waveW + svpW + cobW + gap * 3));
+        const waveW = isMobile ? 56 : 92;
+        const svpW = isMobile ? 48 : 74;
+        const cobW = isMobile ? 48 : 74;
+        const gap = 8;
+        const rightPad = 6;
+        const chartW = Math.max(120, w - (waveW + svpW + cobW + gap * 3 + rightPad));
 
-        // تنعيم السعر ومركزه في منتصف الشارت
         const lerp = 1 - Math.exp(-Math.min(0.25, dt * 8));
         state.smoothPrice += (state.displayPrice - state.smoothPrice) * lerp;
         state.wavePhase += dt * 1.45;
@@ -587,13 +604,13 @@
         const mid = state.smoothPrice;
         const toY = (val) => (h * 0.5) - ((val - mid) / span) * (h * 0.72);
 
-        // رسم الشموع المتحركة
+        // الشموع المتحركة (من اليمين لليسار داخل مساحة الشارت)
         const slotW = chartW / Math.max(1, visible.length);
         const bodyW = Math.max(3, slotW * 0.62);
         const shiftPx = state.scrollShift * slotW;
 
         visible.forEach((c, idx) => {
-          const x = idx * slotW + slotW * 0.5 + shiftPx;
+          const x = chartW - (visible.length - 1 - idx) * slotW - slotW * 0.5 - shiftPx;
           if (x < 0 || x > chartW) return;
           const bull = c.c >= c.o;
           const color = bull ? '#10b981' : '#ef4444';
@@ -612,7 +629,6 @@
           ctx.fillRect(x - bodyW * 0.5, top, bodyW, bh);
         });
 
-        // الخط الأخضر يتحرك مع السعر في المنتصف
         const priceY = toY(state.displayPrice);
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 1.8;
@@ -623,39 +639,47 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // COB (دفتر الأوامر)
+        // COB
         const cobX = chartW + gap;
         for (let i = 0; i < 14; i++) {
-          const y = 12 + i * ((h - 24) / 14);
+          const y = 10 + i * ((h - 20) / 14);
           const ratio = 0.25 + 0.7 * Math.abs(Math.sin(i * 0.45 + state.wavePhase * 0.4));
           ctx.fillStyle = i < 5 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)';
-          ctx.fillRect(cobX, y, cobW * ratio, Math.max(6, (h - 40) / 16));
+          ctx.fillRect(cobX, y, cobW * ratio, Math.max(6, (h - 36) / 16));
         }
 
-        // SVP (ملف الحجم)
+        // SVP
         const svpX = cobX + cobW + gap;
         for (let i = 0; i < 14; i++) {
-          const y = 12 + i * ((h - 24) / 14);
+          const y = 10 + i * ((h - 20) / 14);
           const r1 = 0.2 + 0.45 * Math.abs(Math.cos(i * 0.6));
           const r2 = 0.2 + 0.45 * Math.abs(Math.sin(i * 0.5));
           ctx.fillStyle = 'rgba(239,68,68,0.78)';
-          ctx.fillRect(svpX, y, svpW * r1, Math.max(6, (h - 40) / 16));
+          ctx.fillRect(svpX, y, svpW * r1, Math.max(6, (h - 36) / 16));
           ctx.fillStyle = 'rgba(16,185,129,0.78)';
-          ctx.fillRect(svpX + svpW * r1, y, svpW * r2, Math.max(6, (h - 40) / 16));
+          ctx.fillRect(svpX + svpW * r1, y, svpW * r2, Math.max(6, (h - 36) / 16));
         }
 
-        // أمواج السيولة
+        // أمواج السيولة كاملة داخل الحدود دون قص
         const waveX = svpX + svpW + gap;
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(waveX, 0);
-        for (let y = 0; y <= h; y += 8) {
-          const env = 0.35 + 0.55 * Math.sin((y / h) * Math.PI + state.wavePhase);
-          ctx.lineTo(waveX + env * waveW, y);
+        ctx.rect(waveX, 0, waveW, h);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(waveX + waveW, 0);
+        for (let y = 0; y <= h; y += 6) {
+          const env = 0.25 + 0.68 * Math.abs(Math.sin((y / h) * Math.PI * 1.4 + state.wavePhase));
+          ctx.lineTo(waveX + waveW - env * (waveW - 4), y);
         }
-        ctx.lineTo(waveX, h);
+        ctx.lineTo(waveX + waveW, h);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(16,185,129,0.28)';
+        ctx.fillStyle = 'rgba(16,185,129,0.34)';
         ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
       }
 
       function loop(now) {
