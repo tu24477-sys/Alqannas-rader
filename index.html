@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>القناص - 244 — رادار السوق</title>
+  <style>
+    :root {
+      --bg: #070d14;
+      --panel: #0d1824;
+      --panel-2: #102030;
+      --border: #1d354d;
+      --text: #e6f1fa;
+      --muted: #8aa4bd;
+      --emerald: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100dvh;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .brand-price .tag {
+      color: var(--emerald);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+    }
+    .brand-price .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .brand-price .price {
+      font-size: 28px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .brand-price .delta {
+      font-size: 13px;
+      color: var(--emerald);
+      font-weight: 700;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .sym-btn, .act-btn, .search-input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sym-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+    .search-input { width: 120px; cursor: text; }
+
+    /* العدادات الثلاثة العريضة (نصف دائرة عريض) */
+    .gauges {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .gauge-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 148px;
+    }
+    .gauge-card svg {
+      width: min(240px, 100%);
+      height: auto;
+      overflow: visible;
+    }
+    .gauge-val {
+      font-size: 22px;
+      font-weight: 900;
+      margin-top: -22px;
+      font-variant-numeric: tabular-nums;
+    }
+    .gauge-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .gauge-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* شريط CALL / PUT المضغوط */
+    .scenarios {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .sc-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-call { color: #34d399; font-weight: 800; }
+    .badge-put { color: #f87171; font-weight: 800; }
+
+    /* اللوحة السفلية */
+    .stage-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      flex: 1 1 auto;
+      min-height: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .cols-label {
+      display: grid;
+      grid-template-columns: 1fr 84px 84px 88px;
+      gap: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    canvas#radarCanvas {
+      width: 100%;
+      height: 330px;
+      display: block;
+      border-radius: 10px;
+      background: #060c13;
+    }
+
+    /* شريط المؤشرات السفلية الواضح */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .metric {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 8px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric .k { font-size: 11px; color: var(--muted); }
+    .metric .v { font-size: 14px; font-weight: 800; margin-top: 2px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      width: min(420px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .modal input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 767px) {
+      .gauges { grid-template-columns: 1fr; }
+      .scenarios { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cols-label { grid-template-columns: 1fr 56px 56px 60px; font-size: 10px; }
+      canvas#radarCanvas { height: 270px; }
+      .brand-price .price { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-price">
+        <div class="tag">القناص - 244</div>
+        <div class="price-row">
+          <span id="priceDisplay" class="price">7,318.6</span>
+          <span id="changeDisplay" class="delta">+0.00%</span>
+          <span id="statusDisplay" style="font-size:11px;color:var(--muted);">عزل نشط</span>
+        </div>
+      </div>
+      <div class="controls">
+        <input id="searchInput" class="search-input" placeholder="بحث رمز..." />
+        <button class="sym-btn active" data-sym="SPX">SPX</button>
+        <button class="sym-btn" data-sym="SPY">SPY</button>
+        <button class="sym-btn" data-sym="NVDA">NVDA</button>
+        <button class="sym-btn" data-sym="TSLA">TSLA</button>
+        <button class="sym-btn" data-sym="BTCUSDT">BTCUSDT</button>
+        <button class="sym-btn" data-sym="ETHUSDT">ETHUSDT</button>
+        <button id="refreshBtn" class="act-btn">تحديث السعر</button>
+        <button id="settingsBtn" class="act-btn">الإعدادات</button>
+      </div>
+    </header>
+
+    <section class="gauges">
+      <div class="gauge-card">
+        <svg viewBox="0 0 220 110">
+          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="18" stroke-linecap="round" />
+          <path id="gArc1" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="120" />
+        </svg>
+        <div id="gVal1" class="gauge-val">58%</div>
+        <div class="gauge-title">المشترون يسيطرون</div>
+        <div class="gauge-sub">من يسيطر على الصفقات؟</div>
+      </div>
+      <div class="gauge-card">
+        <svg viewBox="0 0 220 110">
+          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="18" stroke-linecap="round" />
+          <path id="gArc2" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#34d399" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="90" />
+        </svg>
+        <div id="gVal2" class="gauge-val">848+</div>
+        <div class="gauge-title">الشراء يدفع ↑</div>
+        <div class="gauge-sub">من يدفع السعر؟ (صافي المنفذ)</div>
+      </div>
+      <div class="gauge-card">
+        <svg viewBox="0 0 220 110">
+          <path d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#1b3248" stroke-width="18" stroke-linecap="round" />
+          <path id="gArc3" d="M 20 98 A 90 90 0 0 1 200 98" fill="none" stroke="#ef4444" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="210" />
+        </svg>
+        <div id="gVal3" class="gauge-val">-5%</div>
+        <div class="gauge-title">مقاومة بيعية معلقة</div>
+        <div class="gauge-sub">مين ينتظر أكثر؟ (أوامر معلقة)</div>
+      </div>
+    </section>
+
+    <section class="scenarios">
+      <div class="sc-box" id="callBox">
+        <span class="badge-call">CALL • الأفضل</span>
+        <span id="callText">سترايك: 7,318.6 | هدف 1: 7,320.2 | هدف 2: 7,322.0 | إلغاء: 7,316.4</span>
+      </div>
+      <div class="sc-box" id="putBox">
+        <span class="badge-put">PUT</span>
+        <span id="putText">سترايك: 7,317.0 | هدف 1: 7,315.0 | هدف 2: 7,313.2 | إلغاء: 7,320.0</span>
+      </div>
+    </section>
+
+    <section class="stage-wrap">
+      <div class="stage-head">
+        <span>الشموع: 1m (بناء حي) • الخط الأخضر يتحرك مع السعر</span>
+        <div class="cols-label">
+          <span>الشارت والشموع</span>
+          <span>COB</span>
+          <span>SVP</span>
+          <span>أمواج السيولة</span>
+        </div>
+      </div>
+      <canvas id="radarCanvas"></canvas>
+      <div class="metrics">
+        <div class="metric"><div class="k">Delta Δ</div><div class="v" id="mDelta">+412</div></div>
+        <div class="metric"><div class="k">CVD</div><div class="v" id="mCvd">+3,237</div></div>
+        <div class="metric"><div class="k">Icebergs</div><div class="v" id="mIce">18</div></div>
+        <div class="metric"><div class="k">Stops</div><div class="v" id="mStops">-6.5</div></div>
+        <div class="metric"><div class="k">Imbalance</div><div class="v" id="mImb">21.9</div></div>
+        <div class="metric"><div class="k">MV Stop</div><div class="v" id="mMv">49.1</div></div>
+        <div class="metric"><div class="k">Stop Vol</div><div class="v" id="mSv">-45.9</div></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <strong style="font-size:15px;">إعدادات المعايرة (SPX Offset)</strong>
+      <label>
+        إزاحة SPX (تُطبّق مرة واحدة فقط على السعر الخام)
+        <input id="offsetInput" type="number" step="0.1" value="117.6" />
+      </label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="resetOffsetBtn" class="act-btn">تصفير (0)</button>
+        <button id="saveSettingsBtn" class="sym-btn active">حفظ</button>
+        <button id="closeSettingsBtn" class="act-btn">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const BASE_RAW = {
+        SPX: 7201.0,
+        SPY: 604.2,
+        NVDA: 138.5,
+        TSLA: 421.0,
+        BTCUSDT: 97420.0,
+        ETHUSDT: 3680.0
+      };
+
+      const state = {
+        symbol: 'SPX',
+        symbolEpoch: 0,
+        spxOffset: 117.6,
+        rawPrice: BASE_RAW.SPX,
+        displayPrice: BASE_RAW.SPX + 117.6,
+        smoothPrice: BASE_RAW.SPX + 117.6,
+        anchorPrice: BASE_RAW.SPX + 117.6,
+        candles: [],
+        liveCandle: null,
+        candleTickCount: 0,
+        scrollShift: 0,
+        wavePhase: 0,
+        delta: 412,
+        cvd: 3237,
+        abortCtrl: null,
+        ws: null,
+        lastFrame: 0
+      };
+
+      const el = {
+        price: document.getElementById('priceDisplay'),
+        change: document.getElementById('changeDisplay'),
+        status: document.getElementById('statusDisplay'),
+        canvas: document.getElementById('radarCanvas'),
+        modal: document.getElementById('settingsModal'),
+        offsetInput: document.getElementById('offsetInput'),
+        search: document.getElementById('searchInput')
+      };
+
+      function applyCalibration(raw) {
+        const num = Number(raw);
+        if (!Number.isFinite(num)) return state.displayPrice;
+        // تطبيق الإزاحة مرة واحدة فقط على SPX دون تراكم
+        return state.symbol === 'SPX' ? num + state.spxOffset : num;
+      }
+
+      function createCandle(price) {
+        return { o: price, h: price, l: price, c: price };
+      }
+
+      function seedCandles(price) {
+        state.candles = [];
+        let p = price - 3.2;
+        for (let i = 0; i < 36; i++) {
+          const step = (Math.sin(i * 0.65) * 1.1) + ((i % 3 - 1) * 0.45);
+          const o = p;
+          const c = o + step;
+          const h = Math.max(o, c) + 0.55;
+          const l = Math.min(o, c) - 0.55;
+          state.candles.push({ o, h, l, c });
+          p = c;
+        }
+        state.liveCandle = createCandle(price);
+        state.candleTickCount = 0;
+        state.scrollShift = 0;
+      }
+
+      function feedLiveCandle(price, deltaStep) {
+        if (!state.liveCandle) state.liveCandle = createCandle(price);
+        const lc = state.liveCandle;
+        lc.c = price;
+        if (price > lc.h) lc.h = price;
+        if (price < lc.l) lc.l = price;
+        state.candleTickCount += 1;
+        state.delta = Math.max(-2500, Math.min(2500, Math.round(state.delta * 0.92 + deltaStep)));
+        state.cvd += Math.round(deltaStep * 0.6);
+
+        if (state.candleTickCount >= 18) {
+          state.candles.push({ ...lc });
+          if (state.candles.length > 55) state.candles.shift();
+          state.liveCandle = createCandle(price);
+          state.candleTickCount = 0;
+          state.scrollShift = 1;
+        }
+      }
+
+      function cleanupConnections() {
+        if (state.abortCtrl) {
+          try { state.abortCtrl.abort(); } catch (_) {}
+          state.abortCtrl = null;
+        }
+        if (state.ws) {
+          try { state.ws.close(); } catch (_) {}
+          state.ws = null;
+        }
+      }
+
+      function switchSymbol(sym) {
+        const clean = (sym || 'SPX').trim().toUpperCase();
+        state.symbol = clean;
+        state.symbolEpoch += 1;
+        const myEpoch = state.symbolEpoch;
+        cleanupConnections();
+
+        document.querySelectorAll('.sym-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.sym === clean);
+        });
+
+        const baseRaw = BASE_RAW[clean] ?? 100.0;
+        state.rawPrice = baseRaw;
+        const calibrated = applyCalibration(baseRaw);
+        state.displayPrice = calibrated;
+        state.smoothPrice = calibrated;
+        state.anchorPrice = calibrated;
+        seedCandles(calibrated);
+        updateHeaderAndGauges();
+
+        state.abortCtrl = new AbortController();
+        if (clean.endsWith('USDT')) {
+          connectBinanceWS(clean, myEpoch);
+        }
+      }
+
+      function connectBinanceWS(symbol, myEpoch) {
+        try {
+          const ws = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@trade`);
+          state.ws = ws;
+          ws.onmessage = (ev) => {
+            if (myEpoch !== state.symbolEpoch || state.symbol !== symbol) return;
+            try {
+              const data = JSON.parse(ev.data);
+              const px = parseFloat(data.p);
+              if (!Number.isFinite(px)) return;
+              const side = data.m ? -1 : 1;
+              const qty = Math.min(25, Math.max(1, parseFloat(data.q) || 1));
+              state.rawPrice = px;
+              state.displayPrice = applyCalibration(px);
+              feedLiveCandle(state.displayPrice, side * qty * 6);
+              updateHeaderAndGauges();
+            } catch (_) {}
+          };
+          ws.onerror = () => {
+            if (myEpoch === state.symbolEpoch) el.status.textContent = 'محاكاة نشطة';
+          };
+        } catch (_) {}
+      }
+
+      function pulseMarket(epochAtStart) {
+        if (epochAtStart !== state.symbolEpoch) return;
+        const isCrypto = state.symbol.endsWith('USDT');
+        const vol = isCrypto ? state.rawPrice * 0.00045 : 0.75;
+        const shock = (Math.random() - 0.49) * vol;
+        state.rawPrice = Math.max(0.01, state.rawPrice + shock);
+        state.displayPrice = applyCalibration(state.rawPrice);
+        feedLiveCandle(state.displayPrice, shock * (isCrypto ? 0.4 : 140));
+        updateHeaderAndGauges();
+      }
+
+      function updateHeaderAndGauges() {
+        const p = state.displayPrice;
+        const dec = p >= 1000 ? 1 : 2;
+        el.price.textContent = p.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+        const pct = ((p - state.anchorPrice) / Math.max(1, state.anchorPrice)) * 100;
+        el.change.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+        el.change.style.color = pct >= 0 ? 'var(--emerald)' : 'var(--red)';
+
+        const buyPct = Math.max(20, Math.min(85, Math.round(55 + state.delta / 45)));
+        document.getElementById('gVal1').textContent = `${buyPct}%`;
+        document.getElementById('gArc1').style.strokeDashoffset = String(283 - (buyPct / 100) * 283);
+
+        const netFlow = Math.round(700 + state.delta * 0.7);
+        document.getElementById('gVal2').textContent = `${netFlow >= 0 ? netFlow + '+' : netFlow}`;
+        const flowRatio = Math.max(0.15, Math.min(0.95, (netFlow + 600) / 1800));
+        document.getElementById('gArc2').style.strokeDashoffset = String(283 - flowRatio * 283);
+
+        const wall = Math.round(-12 + Math.sin(state.wavePhase) * 8);
+        document.getElementById('gVal3').textContent = `${wall}%`;
+        const wallRatio = Math.max(0.1, Math.min(0.75, (wall + 25) / 50));
+        document.getElementById('gArc3').style.strokeDashoffset = String(283 - wallRatio * 283);
+
+        const step = p >= 1000 ? 1.8 : 0.6;
+        document.getElementById('callText').textContent =
+          `سترايك: ${p.toFixed(1)} | هدف 1: ${(p + step).toFixed(1)} | هدف 2: ${(p + step * 2.2).toFixed(1)} | إلغاء: ${(p - step * 1.4).toFixed(1)}`;
+        document.getElementById('putText').textContent =
+          `سترايك: ${(p - step).toFixed(1)} | هدف 1: ${(p - step * 2.2).toFixed(1)} | هدف 2: ${(p - step * 3.5).toFixed(1)} | إلغاء: ${(p + step * 1.6).toFixed(1)}`;
+
+        document.getElementById('mDelta').textContent = `${state.delta >= 0 ? '+' : ''}${state.delta}`;
+        document.getElementById('mCvd').textContent = `${state.cvd >= 0 ? '+' : ''}${state.cvd.toLocaleString('en-US')}`;
+      }
+
+      function renderCanvas(dt) {
+        const canvas = el.canvas;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.floor(rect.width * dpr);
+        const targetH = Math.floor(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const w = rect.width;
+        const h = rect.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const isMobile = w < 700;
+        const waveW = isMobile ? 54 : 88;
+        const svpW = isMobile ? 52 : 80;
+        const cobW = isMobile ? 52 : 80;
+        const gap = 6;
+        const chartW = Math.max(120, w - (waveW + svpW + cobW + gap * 3));
+
+        // تنعيم السعر ومركزه في منتصف الشارت
+        const lerp = 1 - Math.exp(-Math.min(0.25, dt * 8));
+        state.smoothPrice += (state.displayPrice - state.smoothPrice) * lerp;
+        state.wavePhase += dt * 1.45;
+        state.scrollShift = Math.max(0, state.scrollShift - dt * 3.5);
+
+        const all = state.liveCandle ? [...state.candles, state.liveCandle] : state.candles;
+        const visible = all.slice(-26);
+        let minP = state.smoothPrice - 2;
+        let maxP = state.smoothPrice + 2;
+        for (const c of visible) {
+          if (c.l < minP) minP = c.l;
+          if (c.h > maxP) maxP = c.h;
+        }
+        const span = Math.max(0.4, (maxP - minP) * 1.25);
+        const mid = state.smoothPrice;
+        const toY = (val) => (h * 0.5) - ((val - mid) / span) * (h * 0.72);
+
+        // رسم الشموع المتحركة
+        const slotW = chartW / Math.max(1, visible.length);
+        const bodyW = Math.max(3, slotW * 0.62);
+        const shiftPx = state.scrollShift * slotW;
+
+        visible.forEach((c, idx) => {
+          const x = idx * slotW + slotW * 0.5 + shiftPx;
+          if (x < 0 || x > chartW) return;
+          const bull = c.c >= c.o;
+          const color = bull ? '#10b981' : '#ef4444';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x, toY(c.h));
+          ctx.lineTo(x, toY(c.l));
+          ctx.stroke();
+
+          const yO = toY(c.o);
+          const yC = toY(c.c);
+          const top = Math.min(yO, yC);
+          const bh = Math.max(2, Math.abs(yC - yO));
+          ctx.fillStyle = color;
+          ctx.fillRect(x - bodyW * 0.5, top, bodyW, bh);
+        });
+
+        // الخط الأخضر يتحرك مع السعر في المنتصف
+        const priceY = toY(state.displayPrice);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, priceY);
+        ctx.lineTo(chartW, priceY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // COB (دفتر الأوامر)
+        const cobX = chartW + gap;
+        for (let i = 0; i < 14; i++) {
+          const y = 12 + i * ((h - 24) / 14);
+          const ratio = 0.25 + 0.7 * Math.abs(Math.sin(i * 0.45 + state.wavePhase * 0.4));
+          ctx.fillStyle = i < 5 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)';
+          ctx.fillRect(cobX, y, cobW * ratio, Math.max(6, (h - 40) / 16));
+        }
+
+        // SVP (ملف الحجم)
+        const svpX = cobX + cobW + gap;
+        for (let i = 0; i < 14; i++) {
+          const y = 12 + i * ((h - 24) / 14);
+          const r1 = 0.2 + 0.45 * Math.abs(Math.cos(i * 0.6));
+          const r2 = 0.2 + 0.45 * Math.abs(Math.sin(i * 0.5));
+          ctx.fillStyle = 'rgba(239,68,68,0.78)';
+          ctx.fillRect(svpX, y, svpW * r1, Math.max(6, (h - 40) / 16));
+          ctx.fillStyle = 'rgba(16,185,129,0.78)';
+          ctx.fillRect(svpX + svpW * r1, y, svpW * r2, Math.max(6, (h - 40) / 16));
+        }
+
+        // أمواج السيولة
+        const waveX = svpX + svpW + gap;
+        ctx.beginPath();
+        ctx.moveTo(waveX, 0);
+        for (let y = 0; y <= h; y += 8) {
+          const env = 0.35 + 0.55 * Math.sin((y / h) * Math.PI + state.wavePhase);
+          ctx.lineTo(waveX + env * waveW, y);
+        }
+        ctx.lineTo(waveX, h);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(16,185,129,0.28)';
+        ctx.fill();
+      }
+
+      function loop(now) {
+        if (!state.lastFrame) state.lastFrame = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrame) / 1000));
+        state.lastFrame = now;
+        try { renderCanvas(dt); } catch (_) {}
+        requestAnimationFrame(loop);
+      }
+
+      document.querySelectorAll('.sym-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchSymbol(btn.dataset.sym));
+      });
+
+      el.search.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && el.search.value.trim()) {
+          switchSymbol(el.search.value.trim());
+        }
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        pulseMarket(state.symbolEpoch);
+      });
+
+      document.getElementById('settingsBtn').addEventListener('click', () => {
+        el.offsetInput.value = String(state.spxOffset);
+        el.modal.classList.add('open');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => el.modal.classList.remove('open'));
+      document.getElementById('resetOffsetBtn').addEventListener('click', () => {
+        el.offsetInput.value = '0';
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        const val = parseFloat(el.offsetInput.value);
+        state.spxOffset = Number.isFinite(val) ? val : 0;
+        state.displayPrice = applyCalibration(state.rawPrice);
+        state.anchorPrice = state.displayPrice;
+        seedCandles(state.displayPrice);
+        updateHeaderAndGauges();
+        el.modal.classList.remove('open');
+      });
+
+      switchSymbol('SPX');
+      setInterval(() => pulseMarket(state.symbolEpoch), 700);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
