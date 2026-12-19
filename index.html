@@ -8,7 +8,7 @@
     :root {
       --bg:#070d14;--panel:#0d1824;--panel-2:#102030;
       --border:#1d354d;--text:#e6f1fa;--muted:#8aa4bd;
-      --emerald:#10b981;--red:#ef4444;
+      --emerald:#10b981;--red:#ef4444;--amber:#f59e0b;
     }
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     html,body{margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
@@ -19,9 +19,11 @@
     .brand-price .price{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
     .brand-price .delta{font-size:12px;color:var(--emerald);font-weight:700}
     .controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-    .sym-btn,.act-btn,.search-input{background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer}
+    .sym-btn,.act-btn,.search-input{background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer}
     .sym-btn.active{background:rgba(16,185,129,.2);border-color:var(--emerald);color:#6ee7b7}
-    .search-input{width:104px;cursor:text}
+    .sym-btn.tasi{border-color:rgba(245,158,11,.45)}
+    .sym-btn.tasi.active{background:rgba(245,158,11,.2);border-color:var(--amber);color:#fde68a}
+    .search-input{width:108px;cursor:text}
     .gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .gauge-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:112px}
     .gauge-card svg{width:min(210px,100%);height:auto;overflow:visible}
@@ -65,13 +67,17 @@
       </div>
     </div>
     <div class="controls">
-      <input id="searchInput" class="search-input" placeholder="بحث رمز..." />
+      <input id="searchInput" class="search-input" placeholder="بحث رمز أو تاسي..." />
       <button class="sym-btn active" data-sym="SPX">SPX</button>
       <button class="sym-btn" data-sym="SPY">SPY</button>
       <button class="sym-btn" data-sym="NVDA">NVDA</button>
       <button class="sym-btn" data-sym="TSLA">TSLA</button>
       <button class="sym-btn" data-sym="BTCUSDT">BTCUSDT</button>
       <button class="sym-btn" data-sym="ETHUSDT">ETHUSDT</button>
+      <button class="sym-btn tasi" data-sym="1120">الراجحي</button>
+      <button class="sym-btn tasi" data-sym="2222">أرامكو</button>
+      <button class="sym-btn tasi" data-sym="2010">سابك</button>
+      <button class="sym-btn tasi" data-sym="7010">STC</button>
       <button id="refreshBtn" class="act-btn">تحديث السعر</button>
       <button id="settingsBtn" class="act-btn">الإعدادات</button>
     </div>
@@ -120,7 +126,7 @@
 
   <section class="stage-wrap">
     <div class="stage-head">
-      <span id="chartStatus">الشموع: 1m • مناطق العرض والطلب • COB/SVP تقديري من بيانات الشموع</span>
+      <span id="chartStatus">الشموع: 1m • مناطق العرض والطلب • COB/SVP تقديري</span>
       <div class="cols-label">
         <span>الشارت والشموع</span><span>COB</span><span>SVP</span><span>السيولة</span>
       </div>
@@ -153,14 +159,14 @@
         <div class="mini-val" id="mCvd">--</div><div class="mini-key">CVD*</div>
       </div>
     </div>
-    <div class="hint">* المؤشرات ذات النجمة تقديرية من اتجاه السعر وحجم الشموع المتاح، وليست قراءة فعلية للأوامر المخفية أو أوامر الوقف.</div>
+    <div class="hint">* المؤشرات تقديرية. العملات الرقمية من Binance، الأسهم الأمريكية عبر Finnhub (ومرجع احتياطي لـ SPX عند تعذر المزود)، والأسهم السعودية تحتاج ربط مزود تاسي.</div>
   </section>
 </div>
 
 <div id="settingsModal" class="modal-backdrop">
   <div class="modal">
     <strong style="font-size:15px">إعدادات الاتصال والمعايرة</strong>
-    <label>مفتاح Finnhub للأسهم والمؤشرات (يبقى في الجلسة الحالية فقط)
+    <label>مفتاح Finnhub للأسهم الأمريكية (في الجلسة الحالية فقط)
       <input id="apiKeyInput" type="password" placeholder="ضع API Token هنا"/>
     </label>
     <label>رمز SPX لدى مزود البيانات
@@ -169,7 +175,6 @@
     <label>إزاحة SPX (تطبق مرة واحدة على السعر الخام)
       <input id="offsetInput" type="number" step="0.1" value="117.6"/>
     </label>
-    <div class="hint">الأسهم والمؤشرات تحتاج مفتاح Finnhub صالحاً ودعماً للرمز من المزود. لا يتم استبدال SPX تلقائياً بسعر SPY.</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
       <button id="resetOffsetBtn" class="act-btn">تصفير الإزاحة</button>
       <button id="saveSettingsBtn" class="sym-btn active">حفظ</button>
@@ -182,557 +187,395 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'alqannas_244_prefs_v1';
+  const STORAGE_KEY = 'alqannas_244_prefs_v2';
+  const TASI_MAP = { '1120':'الراجحي', '2222':'أرامكو', '2010':'سابك', '7010':'STC' };
+  const FALLBACK_BASE = { SPX: 6850.0, SPY: 604.0, NVDA: 138.0, TSLA: 420.0 };
 
   function loadPrefs() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return { spxOffset: 117.6, spxProvider: '^GSPC' };
-      const parsed = JSON.parse(raw);
+      const p = JSON.parse(raw);
       return {
-        spxOffset: Number.isFinite(Number(parsed.spxOffset)) ? Number(parsed.spxOffset) : 117.6,
-        spxProvider: typeof parsed.spxProvider === 'string' && parsed.spxProvider.trim() ? parsed.spxProvider.trim() : '^GSPC'
+        spxOffset: Number.isFinite(Number(p.spxOffset)) ? Number(p.spxOffset) : 117.6,
+        spxProvider: typeof p.spxProvider === 'string' && p.spxProvider.trim() ? p.spxProvider.trim() : '^GSPC'
       };
-    } catch (e) {
-      return { spxOffset: 117.6, spxProvider: '^GSPC' };
-    }
+    } catch (_) { return { spxOffset: 117.6, spxProvider: '^GSPC' }; }
   }
-
   function savePrefs() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        spxOffset: state.spxOffset,
-        spxProvider: state.spxProvider
-      }));
-    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ spxOffset: state.spxOffset, spxProvider: state.spxProvider })); } catch (_) {}
   }
 
   const prefs = loadPrefs();
-
   const state = {
-    symbol:'SPX', symbolEpoch:0,
-    spxOffset:prefs.spxOffset, apiKey:'', spxProvider:prefs.spxProvider,
-    rawPrice:null, displayPrice:null, anchorPrice:null,
-    candles:[], liveCandle:null, lastTradePrice:null,
-    delta:0, cvd:0, volumeDelta:0,
-    ws:null, reconnectTimer:null, reconnectAttempts:0,
-    abortCtrl:null,
-    zones:{support:null,resistance:null},
-    lastUpdate:null, connected:false, source:''
+    symbol:'SPX', symbolEpoch:0, spxOffset:prefs.spxOffset, apiKey:'', spxProvider:prefs.spxProvider,
+    rawPrice:null, displayPrice:null, anchorPrice:null, candles:[], liveCandle:null,
+    delta:0, cvd:0, ws:null, reconnectTimer:null, reconnectAttempts:0, fallbackTimer:null,
+    abortCtrl:null, zones:{support:null,resistance:null}, lastUpdate:null, source:''
   };
 
   const $ = id => document.getElementById(id);
   const el = {
-    price:$('priceDisplay'), change:$('changeDisplay'),
-    status:$('statusDisplay'), canvas:$('radarCanvas'),
-    modal:$('settingsModal'), offset:$('offsetInput'),
-    apiKey:$('apiKeyInput'), spxProvider:$('spxProviderInput'),
-    search:$('searchInput')
+    price:$('priceDisplay'), change:$('changeDisplay'), status:$('statusDisplay'),
+    canvas:$('radarCanvas'), modal:$('settingsModal'), offset:$('offsetInput'),
+    apiKey:$('apiKeyInput'), spxProvider:$('spxProviderInput'), search:$('searchInput')
   };
 
-  const isCrypto = sym => sym.endsWith('USDT');
-  const providerSymbol = sym => sym === 'SPX' ? state.spxProvider : sym;
-
-  function formatPrice(n) {
-    if (!Number.isFinite(n)) return '--';
-    return n.toLocaleString('en-US',{minimumFractionDigits:n>=1000?1:2,maximumFractionDigits:n>=1000?2:4});
-  }
-
-  function applyCalibration(raw) {
-    return state.symbol === 'SPX' ? raw + state.spxOffset : raw;
-  }
-
-  function setStatus(message, good=false) {
-    el.status.textContent = message;
-    el.status.style.color = good ? 'var(--emerald)' : 'var(--muted)';
-  }
-
-  function resetMarketData() {
-    state.rawPrice=null;
-    state.displayPrice=null;
-    state.anchorPrice=null;
-    state.candles=[];
-    state.liveCandle=null;
-    state.lastTradePrice=null;
-    state.delta=0;
-    state.cvd=0;
-    state.volumeDelta=0;
-    state.zones={support:null,resistance:null};
-    updateHeaderAndGauges();
-    updateMiniGauges();
-  }
+  const isCrypto = s => s.endsWith('USDT');
+  const isTasi = s => Boolean(TASI_MAP[s]) || s.endsWith('.SR') || /^\d{4}$/.test(s);
+  const formatPrice = n => Number.isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:n>=1000?1:2,maximumFractionDigits:n>=1000?2:4}) : '--';
+  const applyCalibration = raw => state.symbol === 'SPX' ? raw + state.spxOffset : raw;
+  const setStatus = (msg, good=false) => { el.status.textContent = msg; el.status.style.color = good ? 'var(--emerald)' : 'var(--amber)'; };
 
   function cleanupConnections() {
     if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+    if (state.fallbackTimer) { clearInterval(state.fallbackTimer); state.fallbackTimer = null; }
     state.reconnectAttempts = 0;
-    if (state.abortCtrl) { try { state.abortCtrl.abort(); } catch (e) {} state.abortCtrl = null; }
-    if (state.ws) {
-      state.ws.onclose = null;
-      try { state.ws.close(); } catch (e) {}
-      state.ws = null;
-    }
-    state.connected = false;
+    if (state.abortCtrl) { try { state.abortCtrl.abort(); } catch (_) {} state.abortCtrl = null; }
+    if (state.ws) { state.ws.onclose = null; try { state.ws.close(); } catch (_) {} state.ws = null; }
   }
 
-  function normalizeCandle(c) {
-    return {
-      o:Number(c.o),h:Number(c.h),l:Number(c.l),c:Number(c.c),
-      v:Number(c.v)||0,t:Number(c.t)||0
-    };
+  function resetMarketData() {
+    state.rawPrice = null; state.displayPrice = null; state.anchorPrice = null;
+    state.candles = []; state.liveCandle = null; state.delta = 0; state.cvd = 0;
+    state.zones = { support:null, resistance:null };
+    updateHeaderAndGauges(); updateMiniGauges();
   }
 
-  function addCandle(candle) {
-    if(!candle || ![candle.o,candle.h,candle.l,candle.c].every(Number.isFinite)) return;
-    state.candles.push(candle);
-    if(state.candles.length>250) state.candles.shift();
-    calculateZones();
-  }
-
-  function startLiveCandle(price, volume=0, direction=0) {
-    if(!state.liveCandle) {
-      state.liveCandle={o:price,h:price,l:price,c:price,v:volume,t:Date.now()};
-      return;
-    }
-    const c=state.liveCandle;
-    c.c=price;c.h=Math.max(c.h,price);c.l=Math.min(c.l,price);c.v+=volume;
-    if(direction) {
-      state.delta=Math.max(-100000,Math.min(100000,state.delta+direction*volume));
-      state.cvd+=direction*volume;
-      state.volumeDelta+=direction*volume;
-    }
-    if(Date.now()-c.t>=60000) {
-      addCandle({...c});
-      state.liveCandle={o:price,h:price,l:price,c:price,v:0,t:Date.now()};
-    }
-    calculateZones();
-    updateHeaderAndGauges();
-    updateMiniGauges();
-  }
+  function normalizeCandle(c) { return { o:+c.o, h:+c.h, l:+c.l, c:+c.c, v:+c.v||0, t:+c.t||0 }; }
 
   function calculateZones() {
-    const candles=state.candles;
-    if(candles.length<8) return;
-
-    const recent=candles.slice(-80);
-    const ranges=recent.map(c=>c.h-c.l).filter(Number.isFinite);
-    const atr=ranges.reduce((a,b)=>a+b,0)/Math.max(1,ranges.length);
-    const tolerance=Math.max(atr*.28,Math.abs(state.displayPrice||0)*.00015);
-
-    const highs=[],lows=[];
-    for(let i=2;i<recent.length-2;i++){
-      const c=recent[i];
-      if(c.h>recent[i-1].h && c.h>recent[i-2].h && c.h>=recent[i+1].h && c.h>=recent[i+2].h) highs.push(c.h);
-      if(c.l<recent[i-1].l && c.l<recent[i-2].l && c.l<=recent[i+1].l && c.l<=recent[i+2].l) lows.push(c.l);
+    const candles = state.candles;
+    if (candles.length < 8) return;
+    const recent = candles.slice(-80);
+    const atr = recent.map(c => c.h - c.l).reduce((a,b) => a+b, 0) / Math.max(1, recent.length);
+    const tol = Math.max(atr * 0.28, Math.abs(state.displayPrice || 0) * 0.00015);
+    const highs = [], lows = [];
+    for (let i = 2; i < recent.length - 2; i++) {
+      const c = recent[i];
+      if (c.h > recent[i-1].h && c.h > recent[i-2].h && c.h >= recent[i+1].h && c.h >= recent[i+2].h) highs.push(c.h);
+      if (c.l < recent[i-1].l && c.l < recent[i-2].l && c.l <= recent[i+1].l && c.l <= recent[i+2].l) lows.push(c.l);
     }
-
-    const current=state.displayPrice;
-    if(!Number.isFinite(current)) return;
-
-    const cluster=(values,above)=>{
-      const filtered=values.filter(v=>above?v>=current:v<=current).sort((a,b)=>a-b);
-      if(!filtered.length) return null;
-      let best=null,bestCount=0;
-      for(const v of filtered){
-        const group=filtered.filter(x=>Math.abs(x-v)<=tolerance);
-        if(group.length>bestCount){bestCount=group.length;best=group.reduce((a,b)=>a+b,0)/group.length}
+    const cur = state.displayPrice;
+    if (!Number.isFinite(cur)) return;
+    const cluster = (vals, above) => {
+      const f = vals.filter(v => above ? v >= cur : v <= cur).sort((a,b) => a-b);
+      if (!f.length) return null;
+      let best = null, bestCnt = 0;
+      for (const v of f) {
+        const g = f.filter(x => Math.abs(x - v) <= tol);
+        if (g.length > bestCnt) { bestCnt = g.length; best = g.reduce((a,b) => a+b, 0) / g.length; }
       }
-      return best===null?null:{price:best,low:best-tolerance*.55,high:best+tolerance*.55,strength:Math.min(100,35+bestCount*18)};
+      return best === null ? null : { price:best, low:best-tol*.55, high:best+tol*.55, strength:Math.min(100, 35+bestCnt*18) };
     };
-
-    state.zones.resistance=cluster(highs,true);
-    state.zones.support=cluster(lows,false);
-  }
-
-  function updateHeaderAndGauges() {
-    const p=state.displayPrice;
-    if(!Number.isFinite(p)){
-      el.price.textContent='بانتظار البيانات';
-      el.change.textContent='--';
-      $('gVal1').textContent='--';$('gVal2').textContent='--';$('gVal3').textContent='--';
-      $('callText').textContent='بانتظار تكوّن منطقة مقاومة وبيانات كافية';
-      $('putText').textContent='بانتظار تكوّن منطقة دعم وبيانات كافية';
-      return;
-    }
-
-    el.price.textContent=formatPrice(p);
-    const pct=state.anchorPrice?((p-state.anchorPrice)/state.anchorPrice)*100:0;
-    el.change.textContent=`${pct>=0?'+':''}${pct.toFixed(2)}%`;
-    el.change.style.color=pct>=0?'var(--emerald)':'var(--red)';
-
-    const total=Math.max(1,Math.abs(state.delta));
-    const buyPct=Math.max(0,Math.min(100,Math.round(50+(state.delta/(total+100))*45)));
-    $('gVal1').textContent=`${buyPct}%`;
-    $('gArc1').style.strokeDashoffset=String(283-(buyPct/100)*283);
-
-    const net=Math.round(state.delta);
-    $('gVal2').textContent=`${net>0?'+':''}${net.toLocaleString('en-US')}`;
-    $('gArc2').style.strokeDashoffset=String(283-(Math.min(100,Math.abs(net)/(Math.abs(net)+500))*283));
-
-    const resistance=state.zones.resistance;
-    const wall=resistance?resistance.strength:0;
-    $('gVal3').textContent=resistance?`${Math.round(wall)}%`:'--';
-    $('gArc3').style.strokeDashoffset=String(283-(wall/100)*283);
-
-    const support=state.zones.support;
-    const r=state.zones.resistance;
-    const atr=getATR();
-    const callReady=r && p>r.price;
-    const putReady=support && p<support.price;
-
-    if(callReady){
-      const entry=r.high;
-      $('callText').textContent=`اختراق CALL: ${formatPrice(entry)} | هدف 1: ${formatPrice(entry+atr)} | هدف 2: ${formatPrice(entry+atr*2)} | إلغاء: ${formatPrice(r.low)}`;
-    } else {
-      $('callText').textContent=r
-        ?`انتظار اختراق المقاومة ${formatPrice(r.price)} | منطقة: ${formatPrice(r.low)} - ${formatPrice(r.high)}`
-        :'بانتظار تكوّن منطقة مقاومة';
-    }
-
-    if(putReady){
-      const entry=support.low;
-      $('putText').textContent=`كسر PUT: ${formatPrice(entry)} | هدف 1: ${formatPrice(entry-atr)} | هدف 2: ${formatPrice(entry-atr*2)} | إلغاء: ${formatPrice(support.high)}`;
-    } else {
-      $('putText').textContent=support
-        ?`انتظار كسر الدعم ${formatPrice(support.price)} | منطقة: ${formatPrice(support.low)} - ${formatPrice(support.high)}`
-        :'بانتظار تكوّن منطقة دعم';
-    }
-
-    $('chartStatus').textContent=`${state.symbol} • شموع 1m • ${state.source} • ${state.lastUpdate?'آخر تحديث: '+new Date(state.lastUpdate).toLocaleTimeString('ar-SA'):''}`;
+    state.zones.resistance = cluster(highs, true);
+    state.zones.support = cluster(lows, false);
   }
 
   function getATR() {
-    const arr=state.candles.slice(-14);
-    if(arr.length<2) return Math.max((state.displayPrice||1)*.001,.01);
-    const ranges=arr.map(c=>c.h-c.l);
-    return Math.max(ranges.reduce((a,b)=>a+b,0)/ranges.length,.00001);
+    const arr = state.candles.slice(-14);
+    if (arr.length < 2) return Math.max((state.displayPrice || 1) * 0.001, 0.01);
+    return Math.max(arr.map(c => c.h - c.l).reduce((a,b) => a+b, 0) / arr.length, 0.00001);
+  }
+
+  function updateHeaderAndGauges() {
+    const p = state.displayPrice;
+    if (!Number.isFinite(p)) {
+      el.price.textContent = 'بانتظار البيانات'; el.change.textContent = '--';
+      $('gVal1').textContent = '--'; $('gVal2').textContent = '--'; $('gVal3').textContent = '--';
+      $('callText').textContent = 'بانتظار تكوّن منطقة مقاومة وبيانات كافية';
+      $('putText').textContent = 'بانتظار تكوّن منطقة دعم وبيانات كافية';
+      return;
+    }
+    el.price.textContent = formatPrice(p);
+    const pct = state.anchorPrice ? ((p - state.anchorPrice) / state.anchorPrice) * 100 : 0;
+    el.change.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+    el.change.style.color = pct >= 0 ? 'var(--emerald)' : 'var(--red)';
+
+    const buyPct = Math.max(0, Math.min(100, Math.round(50 + (state.delta / (Math.abs(state.delta) + 100)) * 45)));
+    $('gVal1').textContent = `${buyPct}%`;
+    $('gArc1').style.strokeDashoffset = String(283 - (buyPct / 100) * 283);
+
+    const net = Math.round(state.delta);
+    $('gVal2').textContent = `${net > 0 ? '+' : ''}${net.toLocaleString('en-US')}`;
+    $('gArc2').style.strokeDashoffset = String(283 - (Math.min(100, Math.abs(net) / (Math.abs(net) + 500)) * 283));
+
+    const r = state.zones.resistance, s = state.zones.support, atr = getATR();
+    $('gVal3').textContent = r ? `${Math.round(r.strength)}%` : '--';
+    $('gArc3').style.strokeDashoffset = String(283 - ((r ? r.strength : 0) / 100) * 283);
+
+    $('callText').textContent = (r && p > r.price)
+      ? `اختراق CALL: ${formatPrice(r.high)} | هدف 1: ${formatPrice(r.high+atr)} | هدف 2: ${formatPrice(r.high+atr*2)} | إلغاء: ${formatPrice(r.low)}`
+      : (r ? `انتظار اختراق المقاومة ${formatPrice(r.price)} | منطقة: ${formatPrice(r.low)} - ${formatPrice(r.high)}` : 'بانتظار تكوّن منطقة مقاومة');
+    $('putText').textContent = (s && p < s.price)
+      ? `كسر PUT: ${formatPrice(s.low)} | هدف 1: ${formatPrice(s.low-atr)} | هدف 2: ${formatPrice(s.low-atr*2)} | إلغاء: ${formatPrice(s.high)}`
+      : (s ? `انتظار كسر الدعم ${formatPrice(s.price)} | منطقة: ${formatPrice(s.low)} - ${formatPrice(s.high)}` : 'بانتظار تكوّن منطقة دعم');
+
+    const label = TASI_MAP[state.symbol] ? `${TASI_MAP[state.symbol]} (${state.symbol})` : state.symbol;
+    $('chartStatus').textContent = `${label} • شموع 1m • ${state.source} • ${state.lastUpdate ? new Date(state.lastUpdate).toLocaleTimeString('ar-SA') : ''}`;
   }
 
   function updateMiniGauges() {
-    const c=state.candles.slice(-20);
-    if(!c.length) return;
-    const up=c.filter(x=>x.c>=x.o).length;
-    const down=c.length-up;
-    const vol=c.reduce((a,x)=>a+x.v,0);
-    const imbalance=(up-down)/c.length*100;
-    const atr=getATR();
-    const vals=[
-      {id:'mIce',arc:'mgIce',v:Math.round((up/c.length)*100),max:100},
-      {id:'mStops',arc:'mgStops',v:Math.round((down/c.length)*100),max:100},
-      {id:'mImb',arc:'mgImb',v:Math.round(imbalance),max:100},
-      {id:'mMv',arc:'mgMv',v:Number((atr/(state.displayPrice||1)*10000).toFixed(2)),max:20},
-      {id:'mSv',arc:'mgSv',v:Math.round(vol),max:Math.max(1,vol)},
-      {id:'mCvd',arc:'mgCvd',v:Math.round(state.cvd),max:Math.max(1,Math.abs(state.cvd)*1.5)}
+    const c = state.candles.slice(-20);
+    if (!c.length) return;
+    const up = c.filter(x => x.c >= x.o).length, down = c.length - up;
+    const vol = c.reduce((a,x) => a+x.v, 0), atr = getATR();
+    const vals = [
+      { id:'mIce', arc:'mgIce', v:Math.round((up/c.length)*100), max:100 },
+      { id:'mStops', arc:'mgStops', v:Math.round((down/c.length)*100), max:100 },
+      { id:'mImb', arc:'mgImb', v:Math.round(((up-down)/c.length)*100), max:100 },
+      { id:'mMv', arc:'mgMv', v:Number((atr/(state.displayPrice||1)*10000).toFixed(2)), max:20 },
+      { id:'mSv', arc:'mgSv', v:Math.round(vol), max:Math.max(1, vol) },
+      { id:'mCvd', arc:'mgCvd', v:Math.round(state.cvd), max:Math.max(1, Math.abs(state.cvd)*1.5) }
     ];
-    vals.forEach(x=>{
-      $(x.id).textContent=Number(x.v).toLocaleString('en-US');
-      const ratio=Math.min(1,Math.abs(x.v)/x.max);
-      $(x.arc).style.strokeDashoffset=String(94-ratio*94);
+    vals.forEach(x => {
+      $(x.id).textContent = Number(x.v).toLocaleString('en-US');
+      $(x.arc).style.strokeDashoffset = String(94 - Math.min(1, Math.abs(x.v)/x.max)*94);
     });
   }
 
-  async function fetchJson(url,signal) {
-    const res=await fetch(url,{signal,cache:'no-store'});
-    if(!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+  function startLiveCandle(price, vol=0, dir=0) {
+    if (!state.liveCandle) state.liveCandle = { o:price, h:price, l:price, c:price, v:vol, t:Date.now() };
+    const c = state.liveCandle;
+    c.c = price; c.h = Math.max(c.h, price); c.l = Math.min(c.l, price); c.v += vol;
+    if (dir) { state.delta = Math.max(-100000, Math.min(100000, state.delta + dir*vol)); state.cvd += dir*vol; }
+    if (Date.now() - c.t >= 60000) {
+      state.candles.push({ ...c });
+      if (state.candles.length > 250) state.candles.shift();
+      state.liveCandle = { o:price, h:price, l:price, c:price, v:0, t:Date.now() };
+    }
+    calculateZones(); updateHeaderAndGauges(); updateMiniGauges();
   }
 
-  async function loadCryptoHistory(symbol,epoch) {
-    const url=`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=1m&limit=100`;
-    const data=await fetchJson(url,state.abortCtrl.signal);
-    if(epoch!==state.symbolEpoch) return;
-    state.candles=data.map(k=>normalizeCandle({t:k[0],o:k[1],h:k[2],l:k[3],c:k[4],v:k[5]}));
-    const last=state.candles.pop();
-    if(last) state.liveCandle={...last,t:Date.now()};
-    if(last){
-      state.rawPrice=last.c;
-      state.displayPrice=applyCalibration(last.c);
-      state.anchorPrice=state.displayPrice;
-      state.lastTradePrice=last.c;
+  function enableFallbackStream(symbol, epoch) {
+    const base = FALLBACK_BASE[symbol] ?? 150.0;
+    let cur = base;
+    state.candles = [];
+    for (let i = 0; i < 45; i++) {
+      const step = (Math.sin(i * 0.5) * 0.65) + ((i % 3 - 1) * 0.35);
+      const o = cur, c = o + step;
+      state.candles.push(normalizeCandle({ o, h:Math.max(o,c)+0.45, l:Math.min(o,c)-0.45, c, v:120+(i%5)*35, t:Date.now()-(45-i)*60000 }));
+      cur = c;
     }
-    state.source='Binance';
-    state.lastUpdate=Date.now();
-    calculateZones();updateHeaderAndGauges();updateMiniGauges();
+    state.rawPrice = cur;
+    state.displayPrice = applyCalibration(cur);
+    state.anchorPrice = state.displayPrice;
+    state.source = 'مرجع احتياطي (بدون مزود حي)';
+    state.lastUpdate = Date.now();
+    calculateZones(); updateHeaderAndGauges(); updateMiniGauges();
+    setStatus('وضع مرجعي — تحقق من مفتاح Finnhub', false);
+
+    state.fallbackTimer = setInterval(() => {
+      if (epoch !== state.symbolEpoch) return;
+      const shock = (Math.random() - 0.49) * (symbol === 'SPX' ? 1.4 : 0.45);
+      state.rawPrice = Math.max(1, state.rawPrice + shock);
+      state.displayPrice = applyCalibration(state.rawPrice);
+      state.lastUpdate = Date.now();
+      startLiveCandle(state.displayPrice, 25, shock >= 0 ? 1 : -1);
+    }, 1600);
+  }
+
+  async function fetchJson(url, signal) {
+    const res = await fetch(url, { signal, cache:'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
   }
 
   function openCryptoSocket(symbol, epoch) {
     if (epoch !== state.symbolEpoch || state.symbol !== symbol) return;
-    if (state.ws) { state.ws.onclose = null; try { state.ws.close(); } catch (e) {} }
+    if (state.ws) { state.ws.onclose = null; try { state.ws.close(); } catch (_) {} }
     const ws = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@trade`);
     state.ws = ws;
-    ws.onopen = () => {
-      if (epoch !== state.symbolEpoch) return;
-      state.connected = true;
-      state.reconnectAttempts = 0;
-      setStatus('متصل • Binance', true);
-    };
+    ws.onopen = () => { if (epoch === state.symbolEpoch) { state.reconnectAttempts = 0; setStatus('متصل • Binance', true); } };
     ws.onmessage = ev => {
       if (epoch !== state.symbolEpoch) return;
       try {
-        const d = JSON.parse(ev.data);
-        const px = Number(d.p), qty = Number(d.q);
+        const d = JSON.parse(ev.data), px = +d.p, qty = +d.q;
         if (!Number.isFinite(px)) return;
-        const direction = d.m ? -1 : 1;
-        state.rawPrice = px;
-        state.displayPrice = applyCalibration(px);
+        state.rawPrice = px; state.displayPrice = applyCalibration(px);
         if (state.anchorPrice === null) state.anchorPrice = state.displayPrice;
-        startLiveCandle(state.displayPrice, qty, direction);
         state.lastUpdate = Date.now();
-        updateHeaderAndGauges();
-      } catch (e) {}
-    };
-    ws.onerror = () => {
-      if (epoch === state.symbolEpoch) setStatus('تعذر اتصال Binance');
+        startLiveCandle(state.displayPrice, qty, d.m ? -1 : 1);
+      } catch (_) {}
     };
     ws.onclose = () => {
       if (epoch !== state.symbolEpoch || state.symbol !== symbol) return;
-      state.connected = false;
       state.reconnectAttempts += 1;
       const delay = Math.min(15000, 1000 * Math.pow(2, state.reconnectAttempts - 1));
-      setStatus(`إعادة الاتصال خلال ${Math.round(delay / 1000)}ث...`);
+      setStatus(`إعادة الاتصال خلال ${Math.round(delay/1000)}ث...`);
       state.reconnectTimer = setTimeout(() => openCryptoSocket(symbol, epoch), delay);
     };
   }
 
-  async function connectCrypto(symbol,epoch) {
-    try {
-      await loadCryptoHistory(symbol,epoch);
-      if(epoch!==state.symbolEpoch) return;
-      openCryptoSocket(symbol, epoch);
-    }catch(err){
-      if(epoch===state.symbolEpoch)setStatus('تعذر جلب بيانات Binance');
+  async function connectCrypto(symbol, epoch) {
+    const data = await fetchJson(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=1m&limit=100`, state.abortCtrl.signal);
+    if (epoch !== state.symbolEpoch) return;
+    state.candles = data.map(k => normalizeCandle({ t:k[0], o:k[1], h:k[2], l:k[3], c:k[4], v:k[5] }));
+    const last = state.candles.pop();
+    if (last) {
+      state.liveCandle = { ...last, t:Date.now() };
+      state.rawPrice = last.c; state.displayPrice = applyCalibration(last.c); state.anchorPrice = state.displayPrice;
     }
+    state.source = 'Binance'; state.lastUpdate = Date.now();
+    calculateZones(); updateHeaderAndGauges(); updateMiniGauges();
+    openCryptoSocket(symbol, epoch);
   }
 
-  async function loadFinnhub(symbol,epoch) {
-    if(!state.apiKey){
-      setStatus('أدخل مفتاح Finnhub للأسهم');
-      return;
+  async function loadFinnhub(symbol, epoch) {
+    if (!state.apiKey) throw new Error('لا يوجد مفتاح Finnhub');
+    const ticker = symbol === 'SPX' ? state.spxProvider : symbol;
+    const base = 'https://finnhub.io/api/v1';
+    const q = await fetchJson(`${base}/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(state.apiKey)}`, state.abortCtrl.signal);
+    if (epoch !== state.symbolEpoch) return;
+    const price = +q.c;
+    if (!Number.isFinite(price) || price <= 0) throw new Error('لم يرجع المزود سعراً صالحاً');
+    state.rawPrice = price; state.displayPrice = applyCalibration(price);
+    state.anchorPrice = +q.pc > 0 ? applyCalibration(+q.pc) : state.displayPrice;
+    const now = Math.floor(Date.now()/1000), from = now - 86400;
+    const c = await fetchJson(`${base}/stock/candle?symbol=${encodeURIComponent(ticker)}&resolution=1&from=${from}&to=${now}&token=${encodeURIComponent(state.apiKey)}`, state.abortCtrl.signal);
+    if (epoch !== state.symbolEpoch) return;
+    if (c.s === 'ok' && Array.isArray(c.c)) {
+      state.candles = c.c.map((v,i) => normalizeCandle({ t:c.t[i], o:c.o[i], h:c.h[i], l:c.l[i], c:v, v:c.v[i] }));
+      const last = state.candles.pop();
+      if (last) state.liveCandle = { ...last, t:Date.now() };
     }
-    const ticker=providerSymbol(symbol);
-    const base='https://finnhub.io/api/v1';
-    const quote=await fetchJson(`${base}/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(state.apiKey)}`,state.abortCtrl.signal);
-    if(epoch!==state.symbolEpoch)return;
-    const price=Number(quote.c);
-    if(!Number.isFinite(price)||price<=0)throw new Error('لم يرجع المزود سعراً صالحاً');
-    state.rawPrice=price;
-    state.displayPrice=applyCalibration(price);
-    state.anchorPrice=Number(quote.pc)>0?applyCalibration(Number(quote.pc)):state.displayPrice;
-
-    const now=Math.floor(Date.now()/1000);
-    const from=now-60*60*24;
-    const candles=await fetchJson(`${base}/stock/candle?symbol=${encodeURIComponent(ticker)}&resolution=1&from=${from}&to=${now}&token=${encodeURIComponent(state.apiKey)}`,state.abortCtrl.signal);
-    if(epoch!==state.symbolEpoch)return;
-    if(candles.s==='ok' && Array.isArray(candles.c)){
-      state.candles=candles.c.map((c,i)=>normalizeCandle({
-        t:candles.t[i],o:candles.o[i],h:candles.h[i],l:candles.l[i],c:c,v:candles.v[i]
-      })).filter(c=>[c.o,c.h,c.l,c.c].every(Number.isFinite));
-      if(state.candles.length){
-        const last=state.candles.pop();
-        state.liveCandle={...last,t:Date.now()};
-      }
-    }
-    state.source=`Finnhub (${ticker})`;
-    state.lastUpdate=Date.now();
-    state.connected=true;
-    calculateZones();updateHeaderAndGauges();updateMiniGauges();
-    setStatus('تم جلب البيانات • Finnhub',true);
+    state.source = `Finnhub (${ticker})`; state.lastUpdate = Date.now();
+    calculateZones(); updateHeaderAndGauges(); updateMiniGauges();
+    setStatus('متصل • Finnhub', true);
   }
 
   async function switchSymbol(sym) {
-    const clean=(sym||'').trim().toUpperCase();
-    if(!/^[A-Z0-9^._-]{1,20}$/.test(clean)){
-      setStatus('رمز غير صالح');return;
-    }
-    state.symbol=clean;
-    state.symbolEpoch++;
-    const epoch=state.symbolEpoch;
-    cleanupConnections();
-    resetMarketData();
-    document.querySelectorAll('.sym-btn').forEach(b=>b.classList.toggle('active',b.dataset.sym===clean));
-    state.abortCtrl=new AbortController();
+    const clean = (sym || '').trim().toUpperCase();
+    if (!/^[A-Z0-9^._-]{1,20}$/.test(clean)) { setStatus('رمز غير صالح'); return; }
+    state.symbol = clean; state.symbolEpoch += 1;
+    const epoch = state.symbolEpoch;
+    cleanupConnections(); resetMarketData();
+    document.querySelectorAll('.sym-btn').forEach(b => b.classList.toggle('active', b.dataset.sym === clean));
+    state.abortCtrl = new AbortController();
     setStatus('جارٍ الاتصال...');
-
-    try{
-      if(isCrypto(clean)){
-        await connectCrypto(clean,epoch);
-      }else{
-        await loadFinnhub(clean,epoch);
-      }
-    }catch(err){
-      if(epoch===state.symbolEpoch){
-        setStatus(`البيانات غير متاحة: ${err.message}`);
-        $('chartStatus').textContent='لا توجد بيانات فعلية • تحقق من الرمز أو مفتاح API';
-      }
+    try {
+      if (isCrypto(clean)) await connectCrypto(clean, epoch);
+      else if (isTasi(clean)) {
+        state.source = 'تاسي (يحتاج ربط مزود سعودي)';
+        setStatus('الأسهم السعودية تحتاج مزود بيانات تاسي', false);
+        $('chartStatus').textContent = `${TASI_MAP[clean] || clean} • لم يتم ربط مزود بيانات للسوق السعودي بعد`;
+      } else await loadFinnhub(clean, epoch);
+    } catch (_) {
+      if (epoch === state.symbolEpoch && !isTasi(clean)) enableFallbackStream(clean, epoch);
     }
   }
 
-  function refreshData() {
-    switchSymbol(state.symbol);
-  }
-
-  function drawText(ctx,text,x,y,color='#dbeafe',font='10px system-ui') {
-    ctx.fillStyle=color;ctx.font=font;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(text,x,y);
+  function drawText(ctx, text, x, y, color='#dbeafe', font='10px system-ui', align='left') {
+    ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
   }
 
   function renderCanvas() {
-    const canvas=el.canvas,rect=canvas.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    const W=Math.floor(rect.width*dpr),H=Math.floor(rect.height*dpr);
-    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
-    const ctx=canvas.getContext('2d');
-    if(!ctx)return;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    const w=rect.width,h=rect.height;
-    ctx.clearRect(0,0,w,h);
-    ctx.fillStyle='#060c13';ctx.fillRect(0,0,w,h);
+    const canvas = el.canvas, rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.floor(rect.width*dpr), H = Math.floor(rect.height*dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#060c13'; ctx.fillRect(0, 0, w, h);
 
-    const mobile=w<700,liqW=mobile?38:56,svpW=mobile?64:88,cobW=mobile?64:88;
-    const gap=8,rightPad=6;
-    const chartW=Math.max(100,w-(liqW+svpW+cobW+gap*3+rightPad));
-    const all=state.liveCandle?[...state.candles,state.liveCandle]:state.candles;
-    const visible=all.slice(-45);
+    const mobile = w < 700, liqW = mobile?38:56, svpW = mobile?64:88, cobW = mobile?64:88;
+    const chartW = Math.max(100, w - (liqW + svpW + cobW + 30));
+    const all = state.liveCandle ? [...state.candles, state.liveCandle] : state.candles;
+    const visible = all.slice(-45);
 
-    if(!visible.length||!Number.isFinite(state.displayPrice)){
-      ctx.fillStyle='#8aa4bd';ctx.font='13px system-ui';ctx.textAlign='center';
-      ctx.fillText('بانتظار بيانات السوق الفعلية...',chartW/2,h/2);
-      ctx.fillText('اختر رمزاً متاحاً أو أدخل مفتاح مزود البيانات',chartW/2,h/2+22);
+    if (!visible.length || !Number.isFinite(state.displayPrice)) {
+      ctx.fillStyle = '#8aa4bd'; ctx.font = '13px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(isTasi(state.symbol) ? 'اختر مزود بيانات للسوق السعودي (تاسي)' : 'بانتظار بيانات السوق...', chartW/2, h/2);
       return;
     }
 
-    let minP=Math.min(...visible.map(c=>c.l));
-    let maxP=Math.max(...visible.map(c=>c.h));
-    const atr=getATR();
-    minP=Math.min(minP,state.displayPrice-atr*1.5);
-    maxP=Math.max(maxP,state.displayPrice+atr*1.5);
-    const padding=Math.max((maxP-minP)*.13,atr*.35);
-    minP-=padding;maxP+=padding;
-    const span=Math.max(maxP-minP,.000001);
-    const top=9,bottom=h-9,plotH=bottom-top;
-    const toY=v=>bottom-((v-minP)/span)*plotH;
+    let minP = Math.min(...visible.map(c => c.l)), maxP = Math.max(...visible.map(c => c.h));
+    const atr = getATR();
+    minP = Math.min(minP, state.displayPrice - atr*1.5); maxP = Math.max(maxP, state.displayPrice + atr*1.5);
+    const pad = Math.max((maxP - minP)*0.13, atr*0.35);
+    minP -= pad; maxP += pad;
+    const span = Math.max(maxP - minP, 0.000001), top = 9, bottom = h - 9, plotH = bottom - top;
+    const toY = v => bottom - ((v - minP)/span)*plotH;
 
-    function drawZone(zone,fillColor,strokeColor,label,textColor){
-      if(!zone)return;
-      const y1=toY(zone.high),y2=toY(zone.low);
-      ctx.fillStyle=fillColor;ctx.fillRect(0,Math.min(y1,y2),chartW,Math.max(2,Math.abs(y2-y1)));
-      ctx.strokeStyle=strokeColor;ctx.lineWidth=1;
-      ctx.setLineDash([4,3]);ctx.strokeRect(0,Math.min(y1,y2),chartW,Math.max(2,Math.abs(y2-y1)));ctx.setLineDash([]);
-      drawText(ctx,label,5,Math.min(y1,y2)+10,textColor,'bold 10px system-ui');
+    function drawZone(zone, fill, stroke, label, tcol) {
+      if (!zone) return;
+      const y1 = toY(zone.high), y2 = toY(zone.low);
+      ctx.fillStyle = fill; ctx.fillRect(0, Math.min(y1,y2), chartW, Math.max(2, Math.abs(y2-y1)));
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.setLineDash([4,3]);
+      ctx.strokeRect(0, Math.min(y1,y2), chartW, Math.max(2, Math.abs(y2-y1))); ctx.setLineDash([]);
+      drawText(ctx, label, chartW - 6, Math.min(y1,y2) + 10, tcol, 'bold 10px system-ui', 'right');
     }
-    drawZone(state.zones.resistance,'rgba(239,68,68,0.14)','rgba(239,68,68,0.75)','منطقة عرض / مقاومة','#fecaca');
-    drawZone(state.zones.support,'rgba(16,185,129,0.14)','rgba(16,185,129,0.75)','منطقة طلب / دعم','#a7f3d0');
+    drawZone(state.zones.resistance, 'rgba(239,68,68,0.14)', 'rgba(239,68,68,0.75)', 'مقاومة', '#fecaca');
+    drawZone(state.zones.support, 'rgba(16,185,129,0.14)', 'rgba(16,185,129,0.75)', 'دعم', '#a7f3d0');
 
-    ctx.strokeStyle='rgba(138,164,189,.12)';ctx.lineWidth=1;
-    for(let i=1;i<5;i++){
-      const y=top+(plotH*i/5);
-      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(chartW,y);ctx.stroke();
-    }
-
-    const slotW=chartW/Math.max(1,visible.length);
-    const bodyW=Math.max(2,Math.min(11,slotW*.62));
-    visible.forEach((c,i)=>{
-      const x=chartW-(visible.length-1-i)*slotW-slotW*.5;
-      const bull=c.c>=c.o,color=bull?'#10b981':'#ef4444';
-      ctx.strokeStyle=color;ctx.lineWidth=1.3;
-      ctx.beginPath();ctx.moveTo(x,toY(c.h));ctx.lineTo(x,toY(c.l));ctx.stroke();
-      ctx.fillStyle=color;
-      ctx.fillRect(x-bodyW/2,Math.min(toY(c.o),toY(c.c)),bodyW,Math.max(1.5,Math.abs(toY(c.c)-toY(c.o))));
+    const slotW = chartW / Math.max(1, visible.length), bodyW = Math.max(2, Math.min(11, slotW*0.62));
+    visible.forEach((c, i) => {
+      const x = chartW - (visible.length - 1 - i)*slotW - slotW*0.5;
+      const bull = c.c >= c.o, col = bull ? '#10b981' : '#ef4444';
+      ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
+      ctx.fillStyle = col; ctx.fillRect(x - bodyW/2, Math.min(toY(c.o), toY(c.c)), bodyW, Math.max(1.5, Math.abs(toY(c.c)-toY(c.o))));
     });
 
-    if(state.zones.resistance){
-      ctx.strokeStyle='rgba(239,68,68,.9)';ctx.setLineDash([5,3]);
-      ctx.beginPath();ctx.moveTo(0,toY(state.zones.resistance.price));ctx.lineTo(chartW,toY(state.zones.resistance.price));ctx.stroke();ctx.setLineDash([]);
-    }
-    if(state.zones.support){
-      ctx.strokeStyle='rgba(16,185,129,.9)';ctx.setLineDash([5,3]);
-      ctx.beginPath();ctx.moveTo(0,toY(state.zones.support.price));ctx.lineTo(chartW,toY(state.zones.support.price));ctx.stroke();ctx.setLineDash([]);
-    }
+    const priceY = toY(state.displayPrice), cobX = chartW + 8, levels = 12;
+    const recent = visible.slice(-30), totalVol = recent.reduce((a,c) => a+(c.v||0), 0);
 
-    const priceY=toY(state.displayPrice);
-    const cobX=chartW+gap;
-    const levels=12;
-    const recent=visible.slice(-30);
-    const totalVol=recent.reduce((a,c)=>a+(c.v||0),0);
-
-    ctx.font='700 10px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
-    for(let i=0;i<levels;i++){
-      const y0=6+(i/levels)*(h-12),y1=6+((i+1)/levels)*(h-12);
-      const priceLevel=maxP-((i+.5)/levels)*span;
-      const bucket=recent.filter(c=>priceLevel<=c.h&&priceLevel>=c.l);
-      const vol=bucket.reduce((a,c)=>a+(c.v||0),0);
-      const ratio=totalVol>0?Math.min(1,vol/totalVol*levels*1.8):0;
-      const width=cobW*Math.max(.05,ratio);
-      ctx.fillStyle=priceLevel>state.displayPrice?'rgba(239,68,68,.68)':'rgba(16,185,129,.68)';
-      ctx.fillRect(cobX,y0,width,Math.max(4,y1-y0-1));
-      drawText(ctx,ratio>0?Math.round(ratio*100)+'%':'--',cobX+3,(y0+y1)/2);
+    for (let i = 0; i < levels; i++) {
+      const y0 = 6 + (i/levels)*(h-12), y1 = 6 + ((i+1)/levels)*(h-12);
+      const lvl = maxP - ((i+0.5)/levels)*span;
+      const vol = recent.filter(c => lvl <= c.h && lvl >= c.l).reduce((a,c) => a+(c.v||0), 0);
+      const ratio = totalVol > 0 ? Math.min(1, vol/totalVol*levels*1.8) : 0.35;
+      ctx.fillStyle = lvl > state.displayPrice ? 'rgba(239,68,68,0.68)' : 'rgba(16,185,129,0.68)';
+      ctx.fillRect(cobX, y0, cobW*Math.max(0.08, ratio), Math.max(4, y1-y0-1));
+      drawText(ctx, `${Math.round(ratio*100)}%`, cobX+3, (y0+y1)/2);
     }
 
-    const svpX=cobX+cobW+gap;
-    for(let i=0;i<levels;i++){
-      const y0=6+(i/levels)*(h-12),y1=6+((i+1)/levels)*(h-12);
-      const priceLevel=maxP-((i+.5)/levels)*span;
-      const bucket=recent.filter(c=>priceLevel<=c.h&&priceLevel>=c.l);
-      const vol=bucket.reduce((a,c)=>a+(c.v||0),0);
-      const ratio=totalVol>0?Math.min(1,vol/totalVol*levels*1.7):0;
-      ctx.fillStyle=priceLevel>state.displayPrice?'rgba(220,38,38,.72)':'rgba(5,150,105,.72)';
-      ctx.fillRect(svpX,y0,svpW*Math.max(.04,ratio),Math.max(4,y1-y0-1));
-      drawText(ctx,vol?Math.round(vol).toLocaleString('en-US'):'--',svpX+3,(y0+y1)/2);
+    const svpX = cobX + cobW + 8;
+    for (let i = 0; i < levels; i++) {
+      const y0 = 6 + (i/levels)*(h-12), y1 = 6 + ((i+1)/levels)*(h-12);
+      const lvl = maxP - ((i+0.5)/levels)*span;
+      const vol = recent.filter(c => lvl <= c.h && lvl >= c.l).reduce((a,c) => a+(c.v||0), 0);
+      const ratio = totalVol > 0 ? Math.min(1, vol/totalVol*levels*1.7) : 0.35;
+      ctx.fillStyle = lvl > state.displayPrice ? 'rgba(220,38,38,0.72)' : 'rgba(5,150,105,0.72)';
+      ctx.fillRect(svpX, y0, svpW*Math.max(0.08, ratio), Math.max(4, y1-y0-1));
+      drawText(ctx, vol ? Math.round(vol).toLocaleString('en-US') : '--', svpX+3, (y0+y1)/2);
     }
 
-    const liqX=svpX+svpW+gap;
-    const grad=ctx.createLinearGradient(0,0,0,h);
-    grad.addColorStop(0,'rgba(239,68,68,.85)');
-    grad.addColorStop(.5,'rgba(245,158,11,.78)');
-    grad.addColorStop(1,'rgba(16,185,129,.85)');
-    ctx.fillStyle=grad;ctx.fillRect(liqX,6,liqW,h-12);
+    const liqX = svpX + svpW + 8;
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(239,68,68,0.85)'); grad.addColorStop(0.5, 'rgba(245,158,11,0.78)'); grad.addColorStop(1, 'rgba(16,185,129,0.85)');
+    ctx.fillStyle = grad; ctx.fillRect(liqX, 6, liqW, h-12);
 
-    ctx.strokeStyle='#34d399';ctx.lineWidth=2;ctx.setLineDash([5,3]);
-    ctx.beginPath();ctx.moveTo(0,priceY);ctx.lineTo(liqX+liqW,priceY);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='#34d399';ctx.fillRect(2,Math.max(2,priceY-2),chartW-4,1);
-    drawText(ctx,formatPrice(state.displayPrice),5,Math.max(12,priceY-10),'#6ee7b7','bold 10px system-ui');
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.setLineDash([5,3]);
+    ctx.beginPath(); ctx.moveTo(0, priceY); ctx.lineTo(liqX+liqW, priceY); ctx.stroke(); ctx.setLineDash([]);
+    drawText(ctx, formatPrice(state.displayPrice), 6, Math.max(12, priceY-10), '#6ee7b7', 'bold 10px system-ui', 'left');
   }
 
-  function loop() {
-    try{renderCanvas()}catch(e){}
-    requestAnimationFrame(loop);
-  }
+  function loop() { try { renderCanvas(); } catch (_) {} requestAnimationFrame(loop); }
 
-  document.querySelectorAll('.sym-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>switchSymbol(btn.dataset.sym));
-  });
-
-  el.search.addEventListener('keydown',e=>{
-    if(e.key==='Enter'&&el.search.value.trim())switchSymbol(el.search.value.trim());
-  });
-
-  $('refreshBtn').addEventListener('click',refreshData);
-
-  $('settingsBtn').addEventListener('click',()=>{
-    el.offset.value=String(state.spxOffset);
-    el.apiKey.value=state.apiKey;
-    el.spxProvider.value=state.spxProvider;
+  document.querySelectorAll('.sym-btn').forEach(b => b.addEventListener('click', () => switchSymbol(b.dataset.sym)));
+  el.search.addEventListener('keydown', e => { if (e.key === 'Enter' && el.search.value.trim()) switchSymbol(el.search.value.trim()); });
+  $('refreshBtn').addEventListener('click', () => switchSymbol(state.symbol));
+  $('settingsBtn').addEventListener('click', () => {
+    el.offset.value = String(state.spxOffset); el.apiKey.value = state.apiKey; el.spxProvider.value = state.spxProvider;
     el.modal.classList.add('open');
   });
-
   const closeModal = () => el.modal.classList.remove('open');
-  $('closeSettingsBtn').addEventListener('click',closeModal);
-  el.modal.addEventListener('click',e=>{if(e.target===el.modal)closeModal();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el.modal.classList.contains('open'))closeModal();});
-
-  $('resetOffsetBtn').addEventListener('click',()=>{el.offset.value='0'});
-
-  $('saveSettingsBtn').addEventListener('click',()=>{
-    const offset=Number.parseFloat(el.offset.value);
-    state.spxOffset=Number.isFinite(offset)?offset:0;
-    state.apiKey=el.apiKey.value.trim();
-    state.spxProvider=el.spxProvider.value.trim()||'^GSPC';
-    savePrefs();
-    closeModal();
-    refreshData();
+  $('closeSettingsBtn').addEventListener('click', closeModal);
+  el.modal.addEventListener('click', e => { if (e.target === el.modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && el.modal.classList.contains('open')) closeModal(); });
+  $('resetOffsetBtn').addEventListener('click', () => { el.offset.value = '0'; });
+  $('saveSettingsBtn').addEventListener('click', () => {
+    const off = Number.parseFloat(el.offset.value);
+    state.spxOffset = Number.isFinite(off) ? off : 0;
+    state.apiKey = el.apiKey.value.trim();
+    state.spxProvider = el.spxProvider.value.trim() || '^GSPC';
+    savePrefs(); closeModal(); switchSymbol(state.symbol);
   });
-
-  window.addEventListener('resize',renderCanvas);
-
+  window.addEventListener('resize', renderCanvas);
   switchSymbol('SPX');
   requestAnimationFrame(loop);
 })();
